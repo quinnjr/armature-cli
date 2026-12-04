@@ -535,7 +535,7 @@ fn generate_migration(
 pub async fn websocket(name: &str, skip_tests: bool) -> CliResult<()> {
     generate_component("websocket", name, skip_tests).await?;
     println!(
-        "  {} the handler needs `armature-websocket = \"0.5\"` in Cargo.toml",
+        "  {} the handler needs `armature-websocket = \"0.6\"` in Cargo.toml",
         "NOTE".cyan().bold()
     );
     Ok(())
