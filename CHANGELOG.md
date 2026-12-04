@@ -9,6 +9,24 @@ Earlier changes are recorded in the workspace [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-04
+
+### Changed
+
+- Requires `armature-app` 0.8, `armature-core` 0.14.
+- **Breaking:** newly generated code uses `time` instead of `chrono`, since `chrono` is unmaintained ([RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html)). Existing projects are not touched. The changes:
+  - `armature new` adds `time = { version = "0.3", features = ["serde", "formatting", "parsing"] }` to the generated `Cargo.toml`, and the `sqlx` line for `--database postgres|mysql|sqlite` now enables sqlx's `time` feature.
+  - `generate entity` emits `time::OffsetDateTime` timestamps with `#[serde(with = "time::serde::rfc3339")]`. The SeaORM model uses `TimeDateTimeWithTimeZone`, so it needs sea-orm's `with-time` feature (was `DateTimeUtc`, which needs `with-chrono`); the Diesel variant needs diesel's `time` feature. The command prints the dependency lines it needs.
+  - `generate repository` emits `time::OffsetDateTime` timestamps the same way.
+  - `generate graphql`, `exception-filter` and `health` format the current time with `time` (RFC 3339, UTC with `Z`, e.g. `2026-01-02T03:04:05.123Z`; chrono wrote `+00:00` with 0/3/6/9 fraction digits).
+  - The Prax templates (`entity --orm prax`, `prax-*`) still use chrono, because Prax's own code generator emits `chrono` types.
+- Replaced the `chrono` dependency with `time` 0.3, since `chrono` is unmaintained ([RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html)). Output is unchanged: `generate … --migration` still names directories `YYYY-MM-DD-HHMMSS_create_<table>` (UTC), and `armature mock` still emits `date-time` values as `2026-01-02T03:04:05.123+00:00` and `date` values as `2026-01-02`.
+- Raised the MSRV to Rust 1.100 (`rust-version = "1.100"`); the CI MSRV job now checks on 1.100.0.
+
+### Removed
+
+- Dropped unused dependencies: `dirs`, `include_dir`, `open`, `owo-colors`, `reqwest`.
+
 ## [0.9.0] - 2026-10-29
 
 ### Changed

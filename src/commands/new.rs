@@ -147,13 +147,13 @@ pub async fn run(
 fn database_dependency(database: Option<&str>) -> Option<&'static str> {
     match database.map(|d| d.to_lowercase()).as_deref() {
         Some("postgres") | Some("postgresql") => Some(
-            "sqlx = { version = \"0.8\", features = [\"runtime-tokio-rustls\", \"postgres\", \"macros\"] }",
+            "sqlx = { version = \"0.8\", features = [\"runtime-tokio-rustls\", \"postgres\", \"macros\", \"time\"] }",
         ),
         Some("mysql") => Some(
-            "sqlx = { version = \"0.8\", features = [\"runtime-tokio-rustls\", \"mysql\", \"macros\"] }",
+            "sqlx = { version = \"0.8\", features = [\"runtime-tokio-rustls\", \"mysql\", \"macros\", \"time\"] }",
         ),
         Some("sqlite") => Some(
-            "sqlx = { version = \"0.8\", features = [\"runtime-tokio-rustls\", \"sqlite\", \"macros\"] }",
+            "sqlx = { version = \"0.8\", features = [\"runtime-tokio-rustls\", \"sqlite\", \"macros\", \"time\"] }",
         ),
         Some("mongodb") => Some("mongodb = \"3.1\""),
         Some("redis") => Some(
@@ -643,8 +643,7 @@ impl HealthController {
 
 /// Seconds since the Unix epoch, for the health check timestamp.
 ///
-/// Uses `std::time` rather than `chrono` so this file doesn't pull in an
-/// extra dependency just for a health check.
+/// Uses `std::time` directly: a Unix timestamp needs no date-time crate.
 fn unix_timestamp() -> u64 {
     use std::time::{SystemTime, UNIX_EPOCH};
     SystemTime::now()

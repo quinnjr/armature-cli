@@ -960,6 +960,7 @@ tracing = "0.1"
 tracing-subscriber = "0.3"
 async-trait = "0.1"
 thiserror = "2.0"
+time = { version = "0.3", features = ["serde", "formatting", "parsing"] }
 {{{extra_deps}}}
 [dev-dependencies]
 tokio-test = "0.4"
@@ -1002,7 +1003,7 @@ Built with [Armature](https://github.com/quinnjr/armature) - A modern Rust web f
 
 ### Prerequisites
 
-- Rust 1.94.1 or later
+- Rust 1.100 or later
 - Cargo
 
 ### Installation
@@ -1075,8 +1076,10 @@ use std::sync::Arc;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct {{name_pascal}} {
     pub id: u64,
-    pub created_at: chrono::DateTime<chrono::Utc>,
-    pub updated_at: chrono::DateTime<chrono::Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: time::OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    pub updated_at: time::OffsetDateTime,
     // Add more fields as needed
 }
 
@@ -1491,6 +1494,12 @@ const GRAPHQL_RESOLVER_TEMPLATE: &str = r#"//! {{name_pascal}} GraphQL resolver.
 
 use async_graphql::{Context, Object, InputObject, SimpleObject, Result, ID};
 use std::sync::Arc;
+use time::{format_description::well_known::Rfc3339, OffsetDateTime};
+
+/// The current time as an RFC 3339 string (UTC), e.g. `2026-01-02T03:04:05.123Z`.
+fn now_rfc3339() -> Result<String> {
+    Ok(OffsetDateTime::now_utc().format(&Rfc3339)?)
+}
 
 /// {{name_pascal}} GraphQL type.
 #[derive(Debug, Clone, SimpleObject)]
@@ -1545,11 +1554,12 @@ impl {{name_pascal}}Mutation {
         input: Create{{name_pascal}}Input,
     ) -> Result<{{name_pascal}}> {
         // TODO: Implement create logic
+        let now = now_rfc3339()?;
         Ok({{name_pascal}} {
             id: ID::from("1"),
             name: input.name,
-            created_at: chrono::Utc::now().to_rfc3339(),
-            updated_at: chrono::Utc::now().to_rfc3339(),
+            created_at: now.clone(),
+            updated_at: now,
         })
     }
 
@@ -1561,11 +1571,12 @@ impl {{name_pascal}}Mutation {
         input: Update{{name_pascal}}Input,
     ) -> Result<{{name_pascal}}> {
         // TODO: Implement update logic
+        let now = now_rfc3339()?;
         Ok({{name_pascal}} {
             id,
             name: input.name.unwrap_or_default(),
-            created_at: chrono::Utc::now().to_rfc3339(),
-            updated_at: chrono::Utc::now().to_rfc3339(),
+            created_at: now.clone(),
+            updated_at: now,
         })
     }
 
@@ -2296,7 +2307,9 @@ impl ExceptionFilter for {{name_pascal}}ExceptionFilter {
             error: error_type.to_string(),
             message,
             details: None,
-            timestamp: chrono::Utc::now().to_rfc3339(),
+            timestamp: time::OffsetDateTime::now_utc()
+                .format(&time::format_description::well_known::Rfc3339)
+                .unwrap_or_default(),
             // `req.path` is the raw target; the routing path keeps query
             // strings (which may carry tokens) out of the error body.
             path: req.path_only().to_string(),
@@ -2482,9 +2495,13 @@ impl {{name_pascal}}ConfigBuilder {
 // =============================================================================
 
 const ENTITY_TEMPLATE: &str = r#"//! {{name_pascal}} database entity.
+//!
+//! Needs `time = { version = "0.3", features = ["serde", "formatting", "parsing"] }`,
+//! plus `diesel`'s `time` feature or `sea-orm`'s `with-time` feature when the
+//! matching Cargo feature is enabled.
 
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
 
 #[cfg(feature = "diesel")]
 use diesel::prelude::*;
@@ -2501,8 +2518,10 @@ pub struct {{name_pascal}} {
     pub name: String,
     pub description: Option<String>,
     pub active: bool,
-{{{entity_fields}}}    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+{{{entity_fields}}}    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    pub updated_at: OffsetDateTime,
 }
 
 /// New {{name_pascal}} for insertion.
@@ -2556,8 +2575,10 @@ mod sea_orm_entity {
         pub name: String,
         pub description: Option<String>,
         pub active: bool,
-{{{seaorm_fields}}}        pub created_at: DateTimeUtc,
-        pub updated_at: DateTimeUtc,
+{{{seaorm_fields}}}        #[serde(with = "time::serde::rfc3339")]
+        pub created_at: TimeDateTimeWithTimeZone,
+        #[serde(with = "time::serde::rfc3339")]
+        pub updated_at: TimeDateTimeWithTimeZone,
     }
 
     #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
@@ -3279,7 +3300,9 @@ impl HealthController {
             status: "ok".to_string(),
             version: env!("CARGO_PKG_VERSION").to_string(),
             uptime_secs: self.start_time.map(|t| t.elapsed().as_secs()).unwrap_or(0),
-            timestamp: chrono::Utc::now().to_rfc3339(),
+            timestamp: time::OffsetDateTime::now_utc()
+                .format(&time::format_description::well_known::Rfc3339)
+                .unwrap_or_default(),
             checks: None,
         };
 
@@ -3312,7 +3335,9 @@ impl HealthController {
             status: if all_healthy { "ok" } else { "degraded" }.to_string(),
             version: env!("CARGO_PKG_VERSION").to_string(),
             uptime_secs: self.start_time.map(|t| t.elapsed().as_secs()).unwrap_or(0),
-            timestamp: chrono::Utc::now().to_rfc3339(),
+            timestamp: time::OffsetDateTime::now_utc()
+                .format(&time::format_description::well_known::Rfc3339)
+                .unwrap_or_default(),
             checks: Some(checks),
         };
 
@@ -3349,13 +3374,13 @@ impl HealthController {
 // DEVOPS TEMPLATES
 // =============================================================================
 
-const DOCKERFILE_TEMPLATE: &str = r#"# Base images are pinned by exact tag AND digest (Rust 1.99.1 >= the 1.94.1
+const DOCKERFILE_TEMPLATE: &str = r#"# Base images are pinned by exact tag AND digest (Rust 1.100.1 >= the 1.100
 # MSRV; Debian 13 runtime), never `latest`. To upgrade, change tag and digest
 # together (`docker buildx imagetools inspect <image>:<tag>` prints the
 # digest); Dependabot's `docker` ecosystem proposes the bumps.
 
 # Build stage
-FROM rust:1.99.1-slim-trixie@sha256:4df2ae8cfdfebdfc13a65da7f253b73d68983dc0339f2719bc17a279c913b13d AS builder
+FROM rust:1.100.1-slim-trixie@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578 AS builder
 
 WORKDIR /app
 
@@ -4769,7 +4794,9 @@ mod generated_code_shape_tests {
                 error: "Not Found".to_string(),
                 message: "nope".to_string(),
                 details: None,
-                timestamp: chrono::Utc::now().to_rfc3339(),
+                timestamp: time::OffsetDateTime::now_utc()
+                    .format(&time::format_description::well_known::Rfc3339)
+                    .unwrap_or_default(),
                 path: req.path_only().to_string(),
             };
 
@@ -4912,6 +4939,123 @@ mod generated_code_shape_tests {
                 );
             }
         }
+    }
+
+    /// Templates whose date-time types come from Prax's own code generator
+    /// (`prax generate`), which is chrono-based; they must match what it emits.
+    const PRAX_TEMPLATES: [&str; 4] = [
+        "ENTITY_PRAX_TEMPLATE",
+        "PRAX_REPOSITORY_TEMPLATE",
+        "PRAX_REPOSITORY_TEST_TEMPLATE",
+        "PRAX_MODULE_TEMPLATE",
+    ];
+
+    #[test]
+    fn no_armature_template_emits_chrono() {
+        for (name, source) in rust_emitting_templates() {
+            if PRAX_TEMPLATES.contains(&name) {
+                continue;
+            }
+            assert!(
+                !source.contains("chrono"),
+                "{name} emits `chrono`; generated code uses `time` (chrono is unmaintained, RUSTSEC-2026-0543)"
+            );
+        }
+        assert!(!CARGO_TOML_TEMPLATE.contains("chrono"));
+    }
+
+    fn component() -> ComponentData {
+        ComponentData {
+            name_pascal: "Widget".to_string(),
+            name_snake: "widget".to_string(),
+            name_kebab: "widget".to_string(),
+        }
+    }
+
+    /// Render `template` and check it uses `time` and never `chrono`.
+    fn assert_renders_time_not_chrono(template: &str, data: &impl Serialize, needles: &[&str]) {
+        let out = TemplateRegistry::new().render(template, data).unwrap();
+        assert!(
+            !out.contains("chrono"),
+            "{template} output mentions chrono:\n{out}"
+        );
+        for needle in needles {
+            assert!(
+                out.contains(needle),
+                "{template} output lacks `{needle}`:\n{out}"
+            );
+        }
+    }
+
+    #[test]
+    fn repository_template_renders_time_timestamps() {
+        assert_renders_time_not_chrono(
+            "repository",
+            &component(),
+            &[
+                "#[serde(with = \"time::serde::rfc3339\")]\n    pub created_at: time::OffsetDateTime,",
+                "pub updated_at: time::OffsetDateTime,",
+            ],
+        );
+    }
+
+    #[test]
+    fn entity_template_renders_time_timestamps_for_every_orm() {
+        let data = EntityData {
+            name_pascal: "Widget".to_string(),
+            name_snake: "widget".to_string(),
+            name_kebab: "widget".to_string(),
+            entity_fields: String::new(),
+            new_fields: String::new(),
+            update_fields: String::new(),
+            diesel_cols: String::new(),
+            seaorm_fields: String::new(),
+        };
+        assert_renders_time_not_chrono(
+            "entity",
+            &data,
+            &[
+                "use time::OffsetDateTime;",
+                "pub created_at: OffsetDateTime,",
+                "created_at -> Timestamptz,",
+                "pub created_at: TimeDateTimeWithTimeZone,",
+                "#[serde(with = \"time::serde::rfc3339\")]",
+            ],
+        );
+    }
+
+    #[test]
+    fn graphql_resolver_template_renders_time_timestamps() {
+        assert_renders_time_not_chrono(
+            "graphql_resolver",
+            &component(),
+            &[
+                "OffsetDateTime::now_utc().format(&Rfc3339)",
+                "created_at: now.clone(),",
+            ],
+        );
+    }
+
+    #[test]
+    fn health_and_exception_filter_templates_render_time_timestamps() {
+        let needle = "time::OffsetDateTime::now_utc()";
+        assert_renders_time_not_chrono("health_controller", &component(), &[needle]);
+        assert_renders_time_not_chrono("exception_filter", &component(), &[needle]);
+    }
+
+    #[test]
+    fn cargo_toml_template_depends_on_time() {
+        let data = ProjectData::new(
+            "Demo".to_string(),
+            "demo".to_string(),
+            "demo".to_string(),
+            "demo".to_string(),
+        );
+        assert_renders_time_not_chrono(
+            "cargo_toml",
+            &data,
+            &[r#"time = { version = "0.3", features = ["serde", "formatting", "parsing"] }"#],
+        );
     }
 
     #[test]
@@ -5072,6 +5216,17 @@ mod generated_security_tests {
             .collect()
     }
 
+    /// The Rust minor version a `rust:1.N...` or `...-rust-1.N...` image tag
+    /// builds with, if the image is a Rust one.
+    fn rust_minor(tag: &str) -> Option<u32> {
+        let rest = tag
+            .split_once("rust:1.")
+            .or_else(|| tag.split_once("rust-1."))?
+            .1;
+        let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+        digits.parse().ok()
+    }
+
     #[test]
     fn dockerfiles_pin_supported_images_and_run_unprivileged() {
         let generic = TemplateRegistry::new()
@@ -5088,10 +5243,12 @@ mod generated_security_tests {
                 let tag = image.split('@').next().unwrap();
                 assert!(tag.contains(':'), "untagged base image: {image}");
                 assert!(!tag.contains(":latest"), "`latest` base image: {image}");
-                assert!(!tag.contains("rust:1.75"), "base image below MSRV: {image}");
+                if let Some(minor) = rust_minor(tag) {
+                    assert!(minor >= 100, "base image below the 1.100 MSRV: {image}");
+                }
             }
         }
-        assert!(generic.contains("rust:1.99.1-slim-trixie@sha256:"));
+        assert!(generic.contains("rust:1.100.1-slim-trixie@sha256:"));
         assert!(generic.contains("--locked"));
         assert!(generic.contains("USER 10001:10001"));
         for content in [
