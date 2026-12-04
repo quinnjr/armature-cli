@@ -9,6 +9,8 @@ Earlier changes are recorded in the workspace [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-04
+
 ### Fixed
 
 - Generated projects and the REPL now depend on the current releases: `armature-framework` 0.10 (was 0.8), `armature-core` 0.14 (was 0.11, which mismatched the framework and pulled two copies of core into a new project), and, for the opt-in extras, `armature-websocket` 0.6, `armature-storage` 0.5, `armature-mail` 0.4 and `armature-cron` 0.8 (was 0.5, 0.1, 0.1 and 0.5).
