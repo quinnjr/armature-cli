@@ -4769,7 +4769,11 @@ mod generated_code_shape_tests {
                 error: "Not Found".to_string(),
                 message: "nope".to_string(),
                 details: None,
-                timestamp: chrono::Utc::now().to_rfc3339(),
+                // The template emits `chrono::Utc::now().to_rfc3339()`; all
+                // that matters here is that `timestamp` is a `String`.
+                timestamp: time::OffsetDateTime::now_utc()
+                    .format(&time::format_description::well_known::Rfc3339)
+                    .unwrap_or_default(),
                 path: req.path_only().to_string(),
             };
 

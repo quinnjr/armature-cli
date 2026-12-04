@@ -34,7 +34,7 @@ heck = "0.5"
 handlebars = "6.4"
 ctrlc = "3.5"
 which = "8.0"
-chrono = "0.4"
+time = { version = "0.3.47", features = ["formatting", "macros"] }
 webbrowser = "1.2.4"
 console = "0.16"
 

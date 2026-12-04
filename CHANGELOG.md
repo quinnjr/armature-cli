@@ -11,6 +11,7 @@ Earlier changes are recorded in the workspace [`CHANGELOG.md`](../CHANGELOG.md).
 
 ### Changed
 
+- Replaced the `chrono` dependency with `time` 0.3, since `chrono` is unmaintained ([RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html)). Output is unchanged: `generate … --migration` still names directories `YYYY-MM-DD-HHMMSS_create_<table>` (UTC), and `armature mock` still emits `date-time` values as `2026-01-02T03:04:05.123+00:00` and `date` values as `2026-01-02`. The project/resource templates are untouched and still emit `chrono` code.
 - Raised the MSRV to Rust 1.100 (`rust-version = "1.100"`); the CI MSRV job now checks on 1.100.0.
 
 ### Removed

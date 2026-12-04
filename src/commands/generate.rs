@@ -473,6 +473,16 @@ pub async fn model(name: &str, fields: Option<&str>, migration: bool) -> CliResu
 
 /// Generate a Diesel-style up/down SQL migration for a model.
 ///
+/// The `<timestamp>` prefix of a migration directory, e.g. `2026-01-02-030405`
+/// (UTC, `YYYY-MM-DD-HHMMSS`, the format diesel's own `migration generate` uses).
+fn migration_timestamp(at: time::OffsetDateTime) -> CliResult<String> {
+    at.to_offset(time::UtcOffset::UTC)
+        .format(time::macros::format_description!(
+            "[year]-[month]-[day]-[hour][minute][second]"
+        ))
+        .map_err(|e| CliError::Template(format!("cannot format migration timestamp: {e}")))
+}
+
 /// Mirrors the directory layout `diesel_migrations::embed_migrations!` expects
 /// (see `docs/diesel-guide.md`): a `migrations/<timestamp>_create_<table>/`
 /// directory at the project root containing `up.sql` and `down.sql`.
@@ -485,7 +495,7 @@ fn generate_migration(
     let project_root = src_dir.parent().unwrap_or(&src_dir).to_path_buf();
     let table = format!("{}s", names.snake);
 
-    let timestamp = chrono::Utc::now().format("%Y-%m-%d-%H%M%S");
+    let timestamp = migration_timestamp(time::OffsetDateTime::now_utc())?;
     let migration_dir = project_root
         .join("migrations")
         .join(format!("{}_create_{}", timestamp, table));
@@ -1135,6 +1145,21 @@ async fn generate_component(component_type: &str, name: &str, skip_tests: bool) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn migration_timestamp_format_is_unchanged() {
+        use time::macros::datetime;
+
+        assert_eq!(
+            migration_timestamp(datetime!(2026-01-02 03:04:05.999 UTC)).unwrap(),
+            "2026-01-02-030405"
+        );
+        // Always rendered in UTC, as `chrono::Utc::now()` was.
+        assert_eq!(
+            migration_timestamp(datetime!(2026-01-02 05:04:05 +02:00)).unwrap(),
+            "2026-01-02-030405"
+        );
+    }
 
     #[test]
     fn check_reserved_field_names_rejects_collisions_with_base_template() {
