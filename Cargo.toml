@@ -27,7 +27,7 @@ serde_json = "1.0"
 serde_norway = "0.9.42"
 tokio = { version = "1.53", features = ["rt", "rt-multi-thread", "macros", "sync", "time", "net", "io-util"] }
 notify = "8.2"
-notify-debouncer-mini = "0.7"
+notify-debouncer-mini = "0.8"
 walkdir = "2.5"
 thiserror = "2.0"
 heck = "0.5"
