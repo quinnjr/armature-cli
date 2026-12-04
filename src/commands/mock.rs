@@ -21,7 +21,6 @@
 use crate::error::{CliError, CliResult};
 use crate::{info, success};
 use armature_core::Router;
-use chrono::{DateTime, Utc};
 use colored::Colorize;
 use openapiv3::{OpenAPI, Operation, PathItem, ReferenceOr, Schema, SchemaKind, Type as OapiType};
 use serde_json::{Value, json};
@@ -30,6 +29,7 @@ use std::fs;
 use std::path::Path;
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
+use time::OffsetDateTime;
 
 /// Arguments for the mock command
 #[derive(Debug, Clone)]
@@ -75,7 +75,7 @@ struct MockState {
     cors: bool,
     seed: Option<u64>,
     request_count: std::sync::atomic::AtomicU64,
-    start_time: DateTime<Utc>,
+    start_time: OffsetDateTime,
 }
 
 /// Run the mock server
@@ -114,7 +114,7 @@ pub async fn run(args: MockArgs) -> CliResult<()> {
         HashMap::new()
     };
 
-    let start_time = Utc::now();
+    let start_time = OffsetDateTime::now_utc();
 
     // Create shared state (wrapped so a watcher can hot-swap it on spec changes).
     let state = Arc::new(build_state(spec, custom_data.clone(), &args, start_time));
@@ -189,7 +189,7 @@ fn build_state(
     spec: OpenAPI,
     custom_data: HashMap<String, Value>,
     args: &MockArgs,
-    start_time: DateTime<Utc>,
+    start_time: OffsetDateTime,
 ) -> MockState {
     MockState {
         spec,
@@ -212,7 +212,7 @@ async fn watch_spec(
     spec_path: String,
     custom_data: HashMap<String, Value>,
     args: MockArgs,
-    start_time: DateTime<Utc>,
+    start_time: OffsetDateTime,
 ) {
     let mut last_modified = fs::metadata(&spec_path).and_then(|m| m.modified()).ok();
 
@@ -355,7 +355,7 @@ async fn handle_connection(
         let count = state
             .request_count
             .load(std::sync::atomic::Ordering::Relaxed);
-        let uptime = (Utc::now() - state.start_time).num_seconds();
+        let uptime = (OffsetDateTime::now_utc() - state.start_time).whole_seconds();
         let body = serde_json::to_string_pretty(&json!({
             "requests": count,
             "uptime_seconds": uptime,
@@ -687,8 +687,8 @@ fn generate_mock_data(
                 };
 
                 match format {
-                    "date-time" => json!(Utc::now().to_rfc3339()),
-                    "date" => json!(Utc::now().format("%Y-%m-%d").to_string()),
+                    "date-time" => json!(mock_date_time(OffsetDateTime::now_utc())),
+                    "date" => json!(mock_date(OffsetDateTime::now_utc())),
                     "email" => json!("user@example.com"),
                     "uri" | "url" => json!("https://example.com"),
                     "uuid" => json!("550e8400-e29b-41d4-a716-446655440000"),
@@ -875,9 +875,82 @@ fn print_routes(spec: &OpenAPI) {
     );
 }
 
+/// A mock `date-time` value: `at` in UTC as RFC 3339 with a `+00:00` offset
+/// and 0, 3, 6 or 9 fractional digits (the shortest exact form), e.g.
+/// `2026-01-02T03:04:05.120+00:00`. This is the exact form the server emitted
+/// when it used chrono's `to_rfc3339()`, so mock payloads don't change shape.
+fn mock_date_time(at: OffsetDateTime) -> String {
+    let at = at.to_offset(time::UtcOffset::UTC);
+    let nanos = at.nanosecond();
+    let fraction = if nanos == 0 {
+        String::new()
+    } else if nanos.is_multiple_of(1_000_000) {
+        format!(".{:03}", nanos / 1_000_000)
+    } else if nanos.is_multiple_of(1_000) {
+        format!(".{:06}", nanos / 1_000)
+    } else {
+        format!(".{nanos:09}")
+    };
+    format!(
+        "{}T{:02}:{:02}:{:02}{fraction}+00:00",
+        mock_date(at),
+        at.hour(),
+        at.minute(),
+        at.second()
+    )
+}
+
+/// A mock `date` value: `at`'s UTC calendar date as `YYYY-MM-DD`.
+fn mock_date(at: OffsetDateTime) -> String {
+    let at = at.to_offset(time::UtcOffset::UTC);
+    format!(
+        "{:04}-{:02}-{:02}",
+        at.year(),
+        u8::from(at.month()),
+        at.day()
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mock_date_time_matches_the_old_chrono_format() {
+        use time::macros::datetime;
+
+        assert_eq!(
+            mock_date_time(datetime!(2026-01-02 03:04:05 UTC)),
+            "2026-01-02T03:04:05+00:00"
+        );
+        assert_eq!(
+            mock_date_time(datetime!(2026-01-02 03:04:05.12 UTC)),
+            "2026-01-02T03:04:05.120+00:00"
+        );
+        assert_eq!(
+            mock_date_time(datetime!(2026-01-02 03:04:05.1234 UTC)),
+            "2026-01-02T03:04:05.123400+00:00"
+        );
+        assert_eq!(
+            mock_date_time(datetime!(2026-01-02 03:04:05.000000001 UTC)),
+            "2026-01-02T03:04:05.000000001+00:00"
+        );
+        assert_eq!(
+            mock_date_time(datetime!(2026-01-02 01:04:05 -02:00)),
+            "2026-01-02T03:04:05+00:00"
+        );
+    }
+
+    #[test]
+    fn mock_date_matches_the_old_chrono_format() {
+        use time::macros::datetime;
+
+        assert_eq!(mock_date(datetime!(2026-01-02 03:04:05 UTC)), "2026-01-02");
+        assert_eq!(
+            mock_date(datetime!(0042-11-30 23:00:00 -02:00)),
+            "0042-12-01"
+        );
+    }
 
     #[test]
     fn test_match_path() {
