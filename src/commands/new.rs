@@ -175,9 +175,9 @@ fn feature_dependency(feature: &str) -> Option<Result<&'static str, &'static str
         "queue" | "jobs" | "background-jobs" => Some(Ok("queue")),
         "opentelemetry" | "telemetry" => Some(Ok("opentelemetry")),
         // `armature generate websocket` emits code against this crate.
-        "websockets" | "realtime" => Some(Err("armature-websocket = \"0.5\"")),
-        "storage" | "file-uploads" | "uploads" => Some(Err("armature-storage = \"0.1\"")),
-        "mail" | "email" => Some(Err("armature-mail = \"0.1\"")),
+        "websockets" | "realtime" => Some(Err("armature-websocket = \"0.6\"")),
+        "storage" | "file-uploads" | "uploads" => Some(Err("armature-storage = \"0.5\"")),
+        "mail" | "email" => Some(Err("armature-mail = \"0.4\"")),
         _ => None,
     }
 }
@@ -222,8 +222,8 @@ fn build_dependencies(template: &str, opts: &NewProjectOptions) -> (String, Stri
 
     // Kept in sync with the `armature` facade crate's current minor version
     // (see `[package] version` for `armature-framework` in the workspace
-    // root Cargo.toml, currently 0.8.x) and with `repl_init_script()` in
-    // `commands/repl.rs`, which pins the same `"0.8"` for `:dep armature`.
+    // root Cargo.toml, currently 0.10.x) and with `repl_init_script()` in
+    // `commands/repl.rs`, which pins the same `"0.10"` for `:dep armature`.
     //
     // NOTE: the crate name `armature` on crates.io is squatted by an
     // unrelated actor-framework crate. This project's crate is published as
@@ -231,14 +231,14 @@ fn build_dependencies(template: &str, opts: &NewProjectOptions) -> (String, Stri
     // `package = "armature-framework"` to rename it back to `armature` for
     // `use armature::...` to keep working.
     let armature_dep = if armature_features.is_empty() {
-        "armature = { version = \"0.8\", package = \"armature-framework\" }".to_string()
+        "armature = { version = \"0.10\", package = \"armature-framework\" }".to_string()
     } else {
         let quoted: Vec<String> = armature_features
             .iter()
             .map(|f| format!("\"{}\"", f))
             .collect();
         format!(
-            "armature = {{ version = \"0.8\", package = \"armature-framework\", features = [{}] }}",
+            "armature = {{ version = \"0.10\", package = \"armature-framework\", features = [{}] }}",
             quoted.join(", ")
         )
     };
@@ -1029,7 +1029,7 @@ mod tests {
         let (armature_dep, extra) = build_dependencies("minimal", &opts);
         assert_eq!(
             armature_dep,
-            "armature = { version = \"0.8\", package = \"armature-framework\" }"
+            "armature = { version = \"0.10\", package = \"armature-framework\" }"
         );
         assert!(extra.is_empty());
     }
@@ -1044,7 +1044,7 @@ mod tests {
         // storage/mail are separate crates, not armature feature flags.
         assert_eq!(
             armature_dep,
-            "armature = { version = \"0.8\", package = \"armature-framework\" }"
+            "armature = { version = \"0.10\", package = \"armature-framework\" }"
         );
         assert!(extra.contains("armature-storage"));
         assert!(extra.contains("armature-mail"));
@@ -1059,6 +1059,6 @@ mod tests {
             ..Default::default()
         };
         let (_, extra) = build_dependencies("minimal", &opts);
-        assert!(extra.contains("armature-websocket = \"0.5\""));
+        assert!(extra.contains("armature-websocket = \"0.6\""));
     }
 }
