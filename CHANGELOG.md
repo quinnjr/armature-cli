@@ -9,8 +9,11 @@ Earlier changes are recorded in the workspace [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-04
+
 ### Changed
 
+- Requires `armature-app` 0.8, `armature-core` 0.14.
 - **Breaking:** newly generated code uses `time` instead of `chrono`, since `chrono` is unmaintained ([RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html)). Existing projects are not touched. The changes:
   - `armature new` adds `time = { version = "0.3", features = ["serde", "formatting", "parsing"] }` to the generated `Cargo.toml`, and the `sqlx` line for `--database postgres|mysql|sqlite` now enables sqlx's `time` feature.
   - `generate entity` emits `time::OffsetDateTime` timestamps with `#[serde(with = "time::serde::rfc3339")]`. The SeaORM model uses `TimeDateTimeWithTimeZone`, so it needs sea-orm's `with-time` feature (was `DateTimeUtc`, which needs `with-chrono`); the Diesel variant needs diesel's `time` feature. The command prints the dependency lines it needs.

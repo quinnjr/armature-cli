@@ -1,6 +1,6 @@
 [package]
 name = "armature-cli"
-version = "0.9.0"
+version = "0.10.0"
 edition = "2024"
 rust-version = "1.100"
 authors = ["Joseph Quinn <quinn.josephr@proton.me>"]
@@ -42,10 +42,10 @@ console = "0.16"
 openapiv3 = "2.2"
 
 # Mock server (uses armature-core)
-armature-core = { version = "0.12" }
+armature-core = { version = "0.14" }
 
 # Rhai application runner
-armature-app = { version = "0.7" }
+armature-app = { version = "0.8" }
 
 [dev-dependencies]
 cargo-husky = { version = "1.5", default-features = false, features = ["user-hooks"] }
