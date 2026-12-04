@@ -42,7 +42,7 @@ console = "0.16"
 openapiv3 = "2.2"
 
 # Mock server (uses armature-core)
-armature-core = { version = "0.12" }
+armature-core = { version = "0.13" }
 
 # Rhai application runner
 armature-app = { version = "0.7" }
