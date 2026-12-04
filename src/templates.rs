@@ -1002,7 +1002,7 @@ Built with [Armature](https://github.com/quinnjr/armature) - A modern Rust web f
 
 ### Prerequisites
 
-- Rust 1.94.1 or later
+- Rust 1.100 or later
 - Cargo
 
 ### Installation
@@ -3349,13 +3349,13 @@ impl HealthController {
 // DEVOPS TEMPLATES
 // =============================================================================
 
-const DOCKERFILE_TEMPLATE: &str = r#"# Base images are pinned by exact tag AND digest (Rust 1.99.1 >= the 1.94.1
+const DOCKERFILE_TEMPLATE: &str = r#"# Base images are pinned by exact tag AND digest (Rust 1.100.1 >= the 1.100
 # MSRV; Debian 13 runtime), never `latest`. To upgrade, change tag and digest
 # together (`docker buildx imagetools inspect <image>:<tag>` prints the
 # digest); Dependabot's `docker` ecosystem proposes the bumps.
 
 # Build stage
-FROM rust:1.99.1-slim-trixie@sha256:4df2ae8cfdfebdfc13a65da7f253b73d68983dc0339f2719bc17a279c913b13d AS builder
+FROM rust:1.100.1-slim-trixie@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578 AS builder
 
 WORKDIR /app
 
@@ -5072,6 +5072,17 @@ mod generated_security_tests {
             .collect()
     }
 
+    /// The Rust minor version a `rust:1.N...` or `...-rust-1.N...` image tag
+    /// builds with, if the image is a Rust one.
+    fn rust_minor(tag: &str) -> Option<u32> {
+        let rest = tag
+            .split_once("rust:1.")
+            .or_else(|| tag.split_once("rust-1."))?
+            .1;
+        let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+        digits.parse().ok()
+    }
+
     #[test]
     fn dockerfiles_pin_supported_images_and_run_unprivileged() {
         let generic = TemplateRegistry::new()
@@ -5088,10 +5099,12 @@ mod generated_security_tests {
                 let tag = image.split('@').next().unwrap();
                 assert!(tag.contains(':'), "untagged base image: {image}");
                 assert!(!tag.contains(":latest"), "`latest` base image: {image}");
-                assert!(!tag.contains("rust:1.75"), "base image below MSRV: {image}");
+                if let Some(minor) = rust_minor(tag) {
+                    assert!(minor >= 100, "base image below the 1.100 MSRV: {image}");
+                }
             }
         }
-        assert!(generic.contains("rust:1.99.1-slim-trixie@sha256:"));
+        assert!(generic.contains("rust:1.100.1-slim-trixie@sha256:"));
         assert!(generic.contains("--locked"));
         assert!(generic.contains("USER 10001:10001"));
         for content in [

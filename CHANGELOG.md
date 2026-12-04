@@ -9,6 +9,14 @@ Earlier changes are recorded in the workspace [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## [Unreleased]
 
+### Changed
+
+- Raised the MSRV to Rust 1.100 (`rust-version = "1.100"`); the CI MSRV job now checks on 1.100.0.
+
+### Removed
+
+- Dropped unused dependencies: `dirs`, `include_dir`, `open`, `owo-colors`, `reqwest`.
+
 ## [0.9.0] - 2026-10-29
 
 ### Changed
