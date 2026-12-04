@@ -952,7 +952,7 @@ description = "{{description}}"
 # etc.), which expand to `armature_core::...` paths. Those paths aren't
 # re-exported through the `armature` facade crate, so `armature-core` must
 # also be a direct dependency for the generated code to resolve.
-armature-core = "0.11"
+armature-core = "0.14"
 tokio = { version = "1.0", features = ["full"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
@@ -1768,7 +1768,7 @@ const JOB_SCHEDULED_TEMPLATE: &str = r#"//! {{name_pascal}} scheduled job (runs 
 //!
 //! ```toml
 //! [dependencies]
-//! armature-cron = "0.5"
+//! armature-cron = "0.8"
 //! ```
 
 use armature_cron::{CronExpression, CronResult, CronScheduler, JobContext};
@@ -1825,7 +1825,7 @@ const JOB_RECURRING_TEMPLATE: &str = r#"//! {{name_pascal}} recurring job (runs 
 //!
 //! ```toml
 //! [dependencies]
-//! armature-cron = "0.5"
+//! armature-cron = "0.8"
 //! ```
 
 use armature_cron::{CronExpression, CronResult, CronScheduler, JobContext};
@@ -4347,7 +4347,7 @@ impl ProjectData {
             // published as `armature-framework`, so `package = "armature-framework"`
             // is required to rename it back to `armature` for `use armature::...`
             // to resolve.
-            armature_dep: "armature = { version = \"0.8\", package = \"armature-framework\" }"
+            armature_dep: "armature = { version = \"0.10\", package = \"armature-framework\" }"
                 .to_string(),
             extra_deps: String::new(),
         }
