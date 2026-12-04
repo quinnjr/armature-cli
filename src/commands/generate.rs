@@ -642,6 +642,24 @@ impl std::str::FromStr for OrmType {
     }
 }
 
+/// The `time` dependency line every non-Prax entity relies on.
+const ENTITY_TIME_DEPENDENCY: &str =
+    r#"time = { version = "0.3", features = ["serde", "formatting", "parsing"] }"#;
+
+/// What an entity generated for `orm` needs in Cargo.toml, if anything.
+///
+/// Prax entities use the types Prax's own code generator emits, so they need
+/// nothing extra here.
+fn entity_dependency_hint(orm: OrmType) -> Option<String> {
+    let orm_feature = match orm {
+        OrmType::Prax => return None,
+        OrmType::Generic => "",
+        OrmType::Diesel => " and diesel's `time` feature",
+        OrmType::SeaOrm => " and sea-orm's `with-time` feature",
+    };
+    Some(format!("`{ENTITY_TIME_DEPENDENCY}`{orm_feature}"))
+}
+
 /// Generate a database entity.
 pub async fn entity(name: &str) -> CliResult<()> {
     entity_with_orm(name, OrmType::Generic, None).await
@@ -724,6 +742,9 @@ pub async fn entity_with_orm(name: &str, orm: OrmType, fields: Option<&str>) -> 
         names.pascal,
         orm_name.cyan()
     );
+    if let Some(hint) = entity_dependency_hint(orm) {
+        println!("  {} the entity needs {hint} in Cargo.toml", "→".cyan());
+    }
     Ok(())
 }
 
