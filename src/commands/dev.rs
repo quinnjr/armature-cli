@@ -2,7 +2,7 @@
 
 use colored::Colorize;
 use notify::RecursiveMode;
-use notify_debouncer_mini::new_debouncer;
+use notify_debouncer_mini::{DebouncedEventBatch, new_debouncer};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
@@ -145,14 +145,19 @@ async fn run_with_builtin_watcher(
     // Watch loop
     while running.load(Ordering::SeqCst) {
         match rx.recv_timeout(Duration::from_millis(100)) {
-            Ok(Ok(events)) => {
-                // Filter for Rust file changes
-                let rust_changes: Vec<_> = events
-                    .iter()
-                    .filter(|e| e.path.extension().map(|ext| ext == "rs").unwrap_or(false))
-                    .collect();
+            Ok(Ok(batch)) => {
+                let rebuild = match batch {
+                    // Only Rust source changes trigger a rebuild.
+                    DebouncedEventBatch::Events(events) => events
+                        .iter()
+                        .any(|e| e.path.extension().is_some_and(|ext| ext == "rs")),
+                    // The backend dropped events, so a change may have been
+                    // missed: rebuild to be safe.
+                    DebouncedEventBatch::Rescan => true,
+                    _ => false,
+                };
 
-                if !rust_changes.is_empty() {
+                if rebuild {
                     println!();
                     println!("  {} File changed, rebuilding...", "↻".yellow().bold());
 
