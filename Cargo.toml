@@ -28,7 +28,7 @@ serde_norway = "0.9.42"
 tokio = { version = "1.53", features = ["rt", "rt-multi-thread", "macros", "sync", "time", "net", "io-util"] }
 notify = "9.0"
 notify-debouncer-mini = "0.8"
-walkdir = "2.5"
+walkdir = "3.0"
 thiserror = "2.0"
 heck = "0.5"
 handlebars = "6.4"
