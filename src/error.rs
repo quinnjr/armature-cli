@@ -66,7 +66,7 @@ impl fmt::Display for CliError {
             CliError::Tool(msg) => write!(f, "Tool error: {}", msg),
             CliError::Unimplemented(cmd) => write!(
                 f,
-                "`armature {}` is not implemented yet and did nothing. Track progress at https://github.com/quinnjr/armature/issues",
+                "`armature {}` is not implemented yet and did nothing. Track progress at https://github.com/armature-framework/armature/issues",
                 cmd
             ),
         }

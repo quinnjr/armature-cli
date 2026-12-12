@@ -43,7 +43,7 @@ use error::{CliError, CliResult};
 #[command(long_about = None)]
 #[command(propagate_version = true)]
 #[command(after_help = format!(
-    "{}\n  {} armature new my-api\n  {} armature dev\n  {} armature g controller users --crud\n  {} armature routes\n  {} armature mock --spec openapi.yaml\n\n{}\n  {} https://github.com/quinnjr/armature",
+    "{}\n  {} armature new my-api\n  {} armature dev\n  {} armature g controller users --crud\n  {} armature routes\n  {} armature mock --spec openapi.yaml\n\n{}\n  {} https://github.com/armature-framework/armature",
     "Examples:".bright_cyan().bold(),
     "$".dimmed(),
     "$".dimmed(),
@@ -2211,7 +2211,7 @@ async fn main() {
 
         Commands::Docs => {
             info("Opening documentation...");
-            let url = "https://github.com/quinnjr/armature";
+            let url = "https://github.com/armature-framework/armature";
             if webbrowser::open(url).is_err() {
                 println!("  {} {}", "→".cyan(), url);
             }

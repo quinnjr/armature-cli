@@ -997,7 +997,7 @@ const README_TEMPLATE: &str = r#"# {{name_pascal}}
 
 {{description}}
 
-Built with [Armature](https://github.com/quinnjr/armature) - A modern Rust web framework.
+Built with [Armature](https://github.com/armature-framework/armature) - A modern Rust web framework.
 
 ## Getting Started
 
